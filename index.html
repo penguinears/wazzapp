@@ -21,18 +21,19 @@
       box-shadow: 0 0 10px rgba(0,0,0,0.1);
       display: flex;
       flex-direction: column;
+      overflow: hidden;
     }
     header {
-      padding: 10px;
+      padding: 12px;
       background: #128C7E;
       color: white;
       text-align: center;
-      border-radius: 12px 12px 0 0;
     }
     .messages {
       flex: 1;
       padding: 10px;
       overflow-y: auto;
+      background: #ece5dd;
     }
     .msg {
       margin: 8px 0;
@@ -40,20 +41,18 @@
       border-radius: 8px;
       max-width: 70%;
       word-wrap: break-word;
+      background: #fff;
     }
     .me {
       background: #dcf8c6;
       margin-left: auto;
-    }
-    .other {
-      background: #ececec;
-      margin-right: auto;
     }
     footer {
       display: flex;
       gap: 5px;
       padding: 10px;
       border-top: 1px solid #ddd;
+      background: #f9f9f9;
     }
     input[type="text"] {
       flex: 1;
@@ -68,9 +67,6 @@
       background: #128C7E;
       color: white;
       cursor: pointer;
-    }
-    button:disabled {
-      background: #ccc;
     }
   </style>
 </head>
@@ -100,14 +96,23 @@
     const messagesDiv = document.getElementById("messages");
     const input = document.getElementById("msgInput");
 
+    // Connect to server for live updates
+    const evtSource = new EventSource("/api/chat");
+    evtSource.onmessage = (e) => {
+      const msg = JSON.parse(e.data);
+      addMessage(msg, msg.name === nickname);
+    };
+
     function sendMessage() {
       const text = input.value.trim();
       if (!text) return;
 
-      const msg = { name: nickname, text };
-      addMessage(msg, true);
+      fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: nickname, text })
+      });
 
-      // In a real app, send msg to backend here
       input.value = "";
     }
 
@@ -118,20 +123,7 @@
       messagesDiv.appendChild(div);
       messagesDiv.scrollTop = messagesDiv.scrollHeight;
     }
-
-    // Fake: add messages from "others" every 10 sec
-    setInterval(() => {
-      const fake = { name: "Stranger", text: "Hello 👋" };
-      addMessage(fake, false);
-      if (Notification.permission === "granted") {
-        new Notification(fake.name, { body: fake.text });
-      }
-    }, 10000);
-
-    // Notifications
-    if (Notification.permission === "default") {
-      Notification.requestPermission();
-    }
   </script>
 </body>
 </html>
+
